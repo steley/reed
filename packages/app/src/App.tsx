@@ -599,7 +599,6 @@ export function App() {
         onDeleteFolder={requestDeleteFolder}
         onMoveFeed={handleMoveFeed}
         onDeleteFeed={requestDeleteFeed}
-        onOpenHelp={() => setHelpOpen(true)}
         onClose={() => setSidebarOpen(false)}
       />
 

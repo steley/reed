@@ -6,7 +6,6 @@ import {
   Ellipsis,
   Folder as FolderIcon,
   FolderPlus,
-  Help,
   Plus,
   ReedMark,
   Trash,
@@ -31,7 +30,6 @@ interface Props {
   onDeleteFolder(id: string): void;
   onMoveFeed(feedId: string, folderId: string | null): void;
   onDeleteFeed(id: string): void;
-  onOpenHelp(): void;
   onClose(): void; // close mobile drawer
 }
 
@@ -172,7 +170,6 @@ export function FeedSidebar({
   onDeleteFolder,
   onMoveFeed,
   onDeleteFeed,
-  onOpenHelp,
   onClose,
 }: Props) {
   // Right-click / long-press context menu target + viewport x/y.
@@ -306,19 +303,10 @@ export function FeedSidebar({
           <span className="text-[15px] font-semibold tracking-tight">Reed</span>
           <button
             type="button"
-            aria-label="Shortcuts and tips"
-            title="Shortcuts & tips"
-            onClick={onOpenHelp}
-            className="ml-auto rounded-lg p-1.5 text-ink-3 transition-colors hover:bg-card hover:text-ink"
-          >
-            <Help width={15} height={15} />
-          </button>
-          <button
-            type="button"
             aria-label="Import / export subscriptions"
             title="More options"
             onClick={(e) => setOpmlMenu({ x: e.clientX, y: e.clientY })}
-            className="rounded-lg p-1.5 text-ink-3 transition-colors hover:bg-card hover:text-ink"
+            className="ml-auto rounded-lg p-1.5 text-ink-3 transition-colors hover:bg-card hover:text-ink"
           >
             <Ellipsis width={15} height={15} />
           </button>

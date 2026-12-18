@@ -2911,3 +2911,29 @@ eight findings to be addressed, with all UI copy in English.
 - `pnpm test:run`: 32 passed, 106 skipped (DB tests need `TEST_DATABASE_URL`).
 - `pnpm build`: 47 modules, 324 KB JS / 26 KB CSS output; new success color
   utilities confirmed present in built CSS.
+
+---
+
+## Increment — Single help entry point
+**Date:** 2026-12-18
+**Status:** Complete (awaiting user verification in browser)
+
+### Why
+The previous increment put a `?` help button in both the sidebar wordmark row
+and the article-list header. User found two identical "Shortcuts & tips" icons
+redundant and asked to keep only the list-header one.
+
+### What was built
+- Removed the sidebar `?` button, its `onOpenHelp` prop, and the now-unused
+  `Help` icon import from `FeedSidebar.tsx`. Moved `ml-auto` onto the remaining
+  ellipsis button so it still hugs the right edge.
+- Removed the `onOpenHelp` wiring passed to `FeedSidebar` in `App.tsx`. The
+  `helpOpen` state, `HelpDialog`, and the list-header button stay unchanged.
+
+### Decisions made
+- **Keep the list-header button, drop the sidebar one.** The list header is the
+  primary reading workspace; help belongs where the shortcuts (j/k/v/r)
+  actually act. The sidebar is for navigation, not documentation.
+
+### Verification
+- `pnpm type-check`, Biome lint on changed files, `pnpm test:run`, `pnpm build`.
