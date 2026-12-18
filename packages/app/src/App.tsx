@@ -462,7 +462,6 @@ export function App() {
         unreadCounts={unreadCounts}
         feedRecency={feedRecency}
         totalUnread={totalUnread}
-        isDark={isDark}
         open={sidebarOpen}
         collapsed={sidebarCollapsed}
         onSelectFeed={handleSelectFeed}
@@ -478,7 +477,6 @@ export function App() {
         }
         onDeleteFolder={handleDeleteFolder}
         onMoveFeed={handleMoveFeed}
-        onToggleDark={() => setIsDark((d) => !d)}
         onDeleteFeed={handleDeleteFeed}
         onClose={() => setSidebarOpen(false)}
       />
@@ -516,6 +514,8 @@ export function App() {
           feed={selectedArticleFeed}
           onBack={() => setSelectedArticleId(null)}
           onMarkRead={handleMarkRead}
+          isDark={isDark}
+          onToggleDark={() => setIsDark((d) => !d)}
           wide={sidebarCollapsed}
         />
       </div>

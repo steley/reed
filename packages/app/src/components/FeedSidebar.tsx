@@ -6,10 +6,8 @@ import {
   Ellipsis,
   Folder as FolderIcon,
   FolderPlus,
-  Moon,
   Plus,
   ReedMark,
-  Sun,
   Trash,
 } from "./icons.tsx";
 
@@ -20,7 +18,6 @@ interface Props {
   unreadCounts: Record<string, number>;
   feedRecency: Record<string, number>;
   totalUnread: number;
-  isDark: boolean;
   open: boolean; // mobile drawer state; always visible on desktop
   collapsed: boolean; // desktop collapse state; hidden on md+ when true
   onSelectFeed(id: string | null): void;
@@ -31,7 +28,6 @@ interface Props {
   onRenameFolder(id: string): void;
   onDeleteFolder(id: string): void;
   onMoveFeed(feedId: string, folderId: string | null): void;
-  onToggleDark(): void;
   onDeleteFeed(id: string): void;
   onClose(): void; // close mobile drawer
 }
@@ -165,7 +161,6 @@ export function FeedSidebar({
   unreadCounts,
   feedRecency,
   totalUnread,
-  isDark,
   open,
   collapsed,
   onSelectFeed,
@@ -176,7 +171,6 @@ export function FeedSidebar({
   onRenameFolder,
   onDeleteFolder,
   onMoveFeed,
-  onToggleDark,
   onDeleteFeed,
   onClose,
 }: Props) {
@@ -408,11 +402,11 @@ export function FeedSidebar({
         </nav>
 
         {/* Footer actions */}
-        <div className="border-t border-line px-3 py-3">
+        <div className="flex gap-1.5 border-t border-line px-3 py-3">
           <button
             type="button"
             onClick={onAddFeed}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink-2 transition-colors hover:bg-card/60 hover:text-ink"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[13px] text-ink-2 transition-colors hover:bg-card/60 hover:text-ink"
           >
             <Plus width={15} height={15} />
             Add feed
@@ -420,18 +414,10 @@ export function FeedSidebar({
           <button
             type="button"
             onClick={onAddFolder}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink-2 transition-colors hover:bg-card/60 hover:text-ink"
+            className="flex flex-1 items-center justify-center gap-1.5 rounded-lg px-2 py-2 text-[13px] text-ink-2 transition-colors hover:bg-card/60 hover:text-ink"
           >
             <FolderPlus width={15} height={15} />
             New folder
-          </button>
-          <button
-            type="button"
-            onClick={onToggleDark}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-sm text-ink-2 transition-colors hover:bg-card/60 hover:text-ink"
-          >
-            {isDark ? <Sun width={15} height={15} /> : <Moon width={15} height={15} />}
-            {isDark ? "Light mode" : "Dark mode"}
           </button>
         </div>
       </aside>

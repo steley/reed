@@ -2,13 +2,15 @@ import type { Article, Feed } from "@reed/types";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { feedDisplayName, fullDate } from "../lib/display.ts";
 import { renderArticleHtml } from "../lib/render.ts";
-import { ArrowLeft, External, MarkUnread } from "./icons.tsx";
+import { ArrowLeft, External, MarkUnread, Moon, Sun } from "./icons.tsx";
 
 interface Props {
   article: Article | null;
   feed: Feed | null;
   onBack(): void; // mobile: return to list
   onMarkRead(id: string, read: boolean): void;
+  isDark: boolean;
+  onToggleDark(): void;
   // Desktop sidebar collapsed: the reader pane gains the sidebar's width, so
   // the text measure widens to use it instead of growing whitespace margins.
   wide?: boolean;
@@ -41,7 +43,15 @@ function SanitizedBody({ html, fontSize }: { html: string; fontSize: string }) {
   );
 }
 
-export function ArticleReader({ article, feed, onBack, onMarkRead, wide = false }: Props) {
+export function ArticleReader({
+  article,
+  feed,
+  onBack,
+  onMarkRead,
+  isDark,
+  onToggleDark,
+  wide = false,
+}: Props) {
   const [readerSize, setReaderSize] = useState<ReaderSize>(loadReaderSize);
 
   const cycleReaderSize = () => {
@@ -69,9 +79,22 @@ export function ArticleReader({ article, feed, onBack, onMarkRead, wide = false 
     scrollRef.current?.scrollTo(0, 0);
   }, [article?.id]);
 
+  const themeButton = (
+    <button
+      type="button"
+      onClick={onToggleDark}
+      title={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      aria-label={isDark ? "Switch to light mode" : "Switch to dark mode"}
+      className="flex items-center rounded-lg px-2 py-1.5 text-ink-2 transition-colors hover:bg-card hover:text-ink"
+    >
+      {isDark ? <Sun width={16} height={16} /> : <Moon width={16} height={16} />}
+    </button>
+  );
+
   if (!article) {
     return (
-      <div className="hidden h-full flex-col items-center justify-center gap-3 bg-canvas md:flex">
+      <div className="relative hidden h-full flex-col items-center justify-center gap-3 bg-canvas md:flex">
+        <div className="absolute right-4 top-3">{themeButton}</div>
         <svg width="40" height="40" viewBox="0 0 24 24" fill="none" className="text-line">
           <rect x="4" y="4" width="16" height="16" rx="2" stroke="currentColor" strokeWidth="1.5" />
           <path
@@ -114,6 +137,7 @@ export function ArticleReader({ article, feed, onBack, onMarkRead, wide = false 
             Aa
           </span>
         </button>
+        {themeButton}
         <button
           type="button"
           onClick={() => onMarkRead(article.id, false)}

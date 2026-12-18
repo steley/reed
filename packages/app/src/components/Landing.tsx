@@ -20,7 +20,7 @@ const FEATURES = [
   },
   {
     title: "Dark mode",
-    body: "Follows your system preference, or flip it manually from the sidebar. Your eyes, your rules.",
+    body: "Follows your system preference, or flip it manually in the reader toolbar. Your eyes, your rules.",
   },
 ];
 

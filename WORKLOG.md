@@ -2783,3 +2783,40 @@ was discarded, `refreshFeed()` fell through to its `if (!parsed)` branch, and
   function duration and time out before committing the last rows. Not changed
   here (batching the upserts is a separate, riskier change). If the user still
   sees no articles after one cron run, this is the next thing to investigate.
+
+## Increment — Sidebar footer actions → reader toolbar theme toggle
+
+### Built
+- Moved the dark-mode toggle out of the sidebar footer into the reader pane
+  toolbar, next to the `Aa` text-size button. `ArticleReader` now takes
+  `isDark` + `onToggleDark` props; `App` forwards them there instead of to
+  `FeedSidebar`. The empty reader state (desktop, no article open) got a
+  small top-right theme button so the toggle stays reachable before opening
+  an article.
+- Sidebar footer now holds only "Add feed" + "New folder", laid out side by
+  side (`flex`, each `flex-1`) instead of three stacked rows.
+- Landing page dark-mode blurb updated: "from the sidebar" → "in the reader
+  toolbar".
+
+### Decisions made
+- **Theme toggle belongs with reading controls, not content management.**
+  Text size and theme are both reading-experience settings; grouping them in
+  the reader toolbar is more intuitive than a sidebar footer. User's call.
+- **Add feed / New folder stayed in the sidebar.** They are content actions,
+  unrelated to the open article. Moving them into the reader would also make
+  them unreachable on mobile, where the reader is hidden until an article is
+  opened.
+- **Rejected: three buttons side by side in the 256px sidebar.** At ~230px
+  usable width each button gets <80px, so "New folder"/"Dark mode" labels
+  don't fit; dropping to icons-only makes the plus and folder-plus glyphs
+  easy to confuse. Rejected: placing the theme toggle in the sidebar header —
+  the reader toolbar is the better grouping.
+- Empty reader state keeps a theme button so desktop users aren't locked out
+  of the toggle when no article is selected. On mobile the reader is hidden
+  until an article opens, so the toggle appears once reading begins (accepted
+  trade-off).
+
+### Verification
+- `pnpm type-check`: all 3 workspace projects pass.
+- `pnpm lint`: no new diagnostics in changed files (2 pre-existing warnings
+  elsewhere).
