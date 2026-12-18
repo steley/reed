@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { OpmlImportResult } from "../lib/api.ts";
+import { friendlyError, type OpmlImportResult } from "../lib/api.ts";
 import { X } from "./icons.tsx";
 
 interface Props {
@@ -48,7 +48,7 @@ export function ImportOpmlDialog({ open, onOpenChange, onImport }: Props) {
       const text = await file.text();
       setResult(await onImport(text));
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Import failed");
+      setError(friendlyError(err, "Import failed. Try again."));
     } finally {
       setSubmitting(false);
     }

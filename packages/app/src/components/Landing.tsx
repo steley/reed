@@ -20,7 +20,7 @@ const FEATURES = [
   },
   {
     title: "Dark mode",
-    body: "Follows your system preference, or flip it manually in the reader toolbar. Your eyes, your rules.",
+    body: "Flip between light and dark any time from the reader toolbar. Your eyes, your rules.",
   },
 ];
 

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { friendlyError } from "../lib/api.ts";
 import { X } from "./icons.tsx";
 
 interface Props {
@@ -48,7 +49,7 @@ export function NameDialog({
       await onSubmit(trimmed);
       onOpenChange(false);
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(friendlyError(err));
     } finally {
       setSubmitting(false);
     }

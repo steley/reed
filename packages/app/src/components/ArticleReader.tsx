@@ -104,7 +104,10 @@ export function ArticleReader({
             strokeLinecap="round"
           />
         </svg>
-        <p className="text-sm text-ink-3">Select an article to read</p>
+        <p className="text-sm font-medium text-ink-2">Select an article to read</p>
+        <p className="max-w-[260px] text-center text-[13px] leading-relaxed text-ink-3">
+          Pick a story from the list. Press j / k to move between them without leaving the keyboard.
+        </p>
       </div>
     );
   }

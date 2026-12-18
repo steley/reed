@@ -175,3 +175,33 @@ export const EyeOff = (props: P) => (
     <path d="m4 4 16 16" />
   </svg>
 );
+
+export const Help = (props: P) => (
+  <svg {...base(props)}>
+    <circle cx="12" cy="12" r="9" />
+    <path d="M9.6 9a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.6" />
+    <path d="M12 17.2h.01" />
+  </svg>
+);
+
+export const Search = (props: P) => (
+  <svg {...base(props)}>
+    <circle cx="10.5" cy="10.5" r="6.5" />
+    <path d="m15.5 15.5 5 5" />
+  </svg>
+);
+
+/** Empty inbox / tray — used by the "no articles" and "no results" states. */
+export const Inbox = (props: P) => (
+  <svg {...base(props)}>
+    <path d="M3 13h4l2 3h6l2-3h4" />
+    <path d="M5 5h14l2 8v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Z" />
+  </svg>
+);
+
+export const Undo = (props: P) => (
+  <svg {...base(props)}>
+    <path d="M9 14 4 9l5-5" />
+    <path d="M4 9h10a6 6 0 0 1 0 12h-3" />
+  </svg>
+);

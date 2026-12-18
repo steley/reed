@@ -20,6 +20,30 @@ import type {
 const BASE = "/api";
 
 /**
+ * Turns a raw API/network error into plain, actionable English for the UI.
+ * Unknown server messages pass through — hiding them makes debugging harder.
+ */
+export function friendlyError(
+  err: unknown,
+  fallback = "Something went wrong. Please try again.",
+): string {
+  const raw = err instanceof Error ? err.message : String(err);
+  const known: Record<string, string> = {
+    "Invalid email or password": "That email and password don't match. Try again.",
+    "Email already registered": "That email already has an account. Try signing in.",
+    "Password must be at least 8 characters": "Password needs at least 8 characters.",
+    "Valid email and password are required": "Enter both an email and a password.",
+    "Invalid invite code": "That invite code isn't right.",
+    "Invalid JSON body": "The request couldn't be read. Try again.",
+  };
+  if (known[raw]) return known[raw];
+  if (/failed to fetch|networkerror|load failed/i.test(raw)) {
+    return "Couldn't reach the server. Check your connection.";
+  }
+  return raw || fallback;
+}
+
+/**
  * Invoked whenever any API call comes back 401 — App registers a callback that
  * flips the UI back to the login screen (session expired or signed out).
  */

@@ -2820,3 +2820,94 @@ was discarded, `refreshFeed()` fell through to its `if (!parsed)` branch, and
 - `pnpm type-check`: all 3 workspace projects pass.
 - `pnpm lint`: no new diagnostics in changed files (2 pre-existing warnings
   elsewhere).
+
+---
+
+## Increment — UX pass: guidance, feedback, and undoable deletes
+**Date:** 2026-12-18
+**Status:** Complete (awaiting user verification in browser)
+
+### Why
+A design critique scored the app 30/40 on Nielsen's heuristics. The weak
+spots were all about *guidance* and *feedback*: empty states that just said
+"Nothing here yet", keyboard shortcuts documented only on the public landing
+page, no visible result after a refresh, raw backend error strings in dialogs,
+and native `window.confirm` dialogs for destructive actions. User asked for all
+eight findings to be addressed, with all UI copy in English.
+
+### What was built
+- **Empty states** (`ArticleList.tsx`): three distinct cases — cold start (icon
+  + "Nothing here yet" + Add feed / Import OPML buttons), search with no
+  matches ("No matches" + Clear search), and a filtered-away view ("You're all
+  caught up"). Reader's idle pane (`ArticleReader.tsx`) gained a j/k hint.
+- **Help entry** (`HelpDialog.tsx`): `?` button in both the sidebar wordmark row
+  and the list header; panel lists j/k/v/r shortcuts plus drag-to-folder and
+  right-click tips. The `···` menu button got a title; its items already had
+  text labels.
+- **One-time organizing tip** (`FeedSidebar.tsx`): dismissible card shown only
+  while feeds/folders exist; dismissal persists in localStorage under
+  `reed-organize-tip`.
+- **Toast system** (`Toast.tsx` + `App.tsx`): single bottom-center toast with
+  info/success/error tones and an optional Undo action. Refresh now aggregates
+  `Promise.allSettled` results into "Refreshed — N new, M updated" (or
+  "All up to date", with a failed-feed count); mark-all-read reports its count.
+- **Friendly errors** (`lib/api.ts`): `friendlyError()` maps known backend
+  messages ("Invalid email or password" etc.) and network failures to plain
+  English, with raw messages passing through for unknown cases. Wired into
+  Login, AddFeedDialog, NameDialog, and ImportOpmlDialog.
+- **Confirm + undo** (`ConfirmDialog.tsx` + `App.tsx`): feed/folder deletes no
+  longer use `window.confirm`. A themed alertdialog warns first; on confirm,
+  local state updates immediately but the real API delete is deferred 6s via a
+  timer. The toast's Undo cancels the timer and restores feeds, folders, and
+  selection snapshots — no server round-trip. Commit failures also restore.
+- **Landing copy**: dark-mode blurb now says "Flip between light and dark any
+  time from the reader toolbar" — the old claim about following the system
+  preference was false (the app defaults to light).
+- `app.css`: added a `--color-success` token for the toast's success tone.
+
+### Decisions made
+- **Deferred commit for undo instead of re-creating deleted rows.** The API's
+  DELETE cascades articles and folders reassign feeds; rebuilding that state
+  client-side would need new IDs and would lose read state. Holding the API
+  call for the length of the undo window makes Undo lossless and needs no API
+  changes. Cost: a delete is only committed if the tab stays open ~6s — for a
+  single-user personal app that's an acceptable trade.
+- **Local state snapshots, not a server refetch, for undo.** A refetch would
+  briefly show the deleted row again (the server hasn't been told yet) and
+  costs a round trip. Snapshot + restore is instant and exact.
+- **One toast at a time.** `showToast()` clears the previous timer. Multiple
+  rapid deletes would clobber earlier undo windows; rare enough not to justify
+  a toast queue.
+- **Separate `toastTimer` and `commitTimer` refs.** Reusing one timer for both
+  "hide the toast" and "commit the delete" made Undo race the commit. Two refs
+  keep the undo window and the visual lifetime independent.
+- **Undo handler owns toast replacement.** `Toast` calls `toast.undo()` only —
+  not `onDismiss()` — so the undo closure's "Deletion undone" message survives.
+
+### Options considered and discarded
+- **A toast/undo library (sonner etc.):** rejected — one component + a state
+  field is enough, and the project keeps a deliberately lean bundle.
+- **Back-end soft-delete + restore endpoint:** would be the "proper" undo but
+  needs schema, API, and migration changes for a personal reader. Overkill.
+- **Showing keyboard help inline on first login:** rejected — an opt-in `?`
+  button plus the one-time organizing tip covers discovery without a modal
+  interrupting reading.
+
+### Gotchas
+- Biome format wanted `App.tsx`, `ArticleList.tsx`, `HelpDialog.tsx` reflowed;
+  `npx biome format --write` fixed all three. Re-ran type-check after.
+- `friendlyError()` passes unknown messages through rather than replacing them
+  with a generic string — hides nothing, which makes server-side problems
+  diagnosable.
+- `feeds` 403s without a UA and some hosts block datacenter IPs (existing
+  behavior, unchanged) — a failed refresh now surfaces a count in the toast
+  instead of failing silently.
+- No browser binary in this sandbox, so visual verification was left to the
+  user; build + type-check + lint + tests all pass.
+
+### Verification
+- `pnpm type-check`: all 3 workspace projects pass.
+- Biome lint: no diagnostics in changed files.
+- `pnpm test:run`: 32 passed, 106 skipped (DB tests need `TEST_DATABASE_URL`).
+- `pnpm build`: 47 modules, 324 KB JS / 26 KB CSS output; new success color
+  utilities confirmed present in built CSS.

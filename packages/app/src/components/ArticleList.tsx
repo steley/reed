@@ -7,7 +7,7 @@ import {
   relativeTime,
   sortArticles,
 } from "../lib/display.ts";
-import { Filter, MarkAllRead, PanelLeft, Refresh, Sort } from "./icons.tsx";
+import { Filter, Help, Inbox, MarkAllRead, PanelLeft, Refresh, Search, Sort } from "./icons.tsx";
 
 /** Render `text` with the search tokens wrapped in <mark>. */
 function Highlight({ text, query }: { text: string; query: string }) {
@@ -48,6 +48,9 @@ interface Props {
   onToggleUnread(): void;
   onMarkAllRead(): void;
   onRefresh(): void;
+  onAddFeed(): void;
+  onImportOpml(): void;
+  onOpenHelp(): void;
 }
 
 export function ArticleList({
@@ -67,9 +70,14 @@ export function ArticleList({
   onToggleUnread,
   onMarkAllRead,
   onRefresh,
+  onAddFeed,
+  onImportOpml,
+  onOpenHelp,
 }: Props) {
   const sorted = sortArticles(articles, sortAsc);
   const hasUnread = articles.some((a) => a.read === 0);
+  const isSearching = searchQuery.trim().length > 0;
+  const noFeeds = Object.keys(feedsById).length === 0;
 
   // Keep the selected card visible when keyboard navigation moves the selection
   useEffect(() => {
@@ -134,10 +142,20 @@ export function ArticleList({
           type="button"
           onClick={onRefresh}
           aria-label="Refresh"
+          title="Refresh (r)"
           disabled={isRefreshing}
           className="rounded-lg p-1.5 text-ink-3 transition-colors hover:bg-card hover:text-ink disabled:opacity-40"
         >
           <Refresh width={15} height={15} className={isRefreshing ? "animate-spin" : ""} />
+        </button>
+        <button
+          type="button"
+          onClick={onOpenHelp}
+          aria-label="Shortcuts and tips"
+          title="Shortcuts & tips"
+          className="rounded-lg p-1.5 text-ink-3 transition-colors hover:bg-card hover:text-ink"
+        >
+          <Help width={15} height={15} />
         </button>
       </header>
 
@@ -156,9 +174,58 @@ export function ArticleList({
       {/* Cards */}
       <div className="min-h-0 flex-1 overflow-y-auto">
         {sorted.length === 0 ? (
-          <div className="flex h-full items-center justify-center px-6">
-            <p className="text-sm text-ink-3">{isLoading ? "Loading…" : "Nothing here yet."}</p>
-          </div>
+          isLoading ? (
+            <div className="flex h-full items-center justify-center px-6">
+              <p className="text-sm text-ink-3">Loading…</p>
+            </div>
+          ) : isSearching ? (
+            <div className="flex h-full flex-col items-center justify-center px-8 text-center">
+              <Search width={30} height={30} className="text-line" />
+              <p className="mt-3 text-sm font-medium text-ink-2">No matches</p>
+              <p className="mt-1.5 max-w-[220px] text-[13px] leading-relaxed text-ink-3">
+                Nothing found for "{searchQuery.trim()}". Try a different search.
+              </p>
+              <button
+                type="button"
+                onClick={() => onSearchChange("")}
+                className="mt-4 rounded-lg border border-line px-3 py-1.5 text-[13px] text-ink-2 transition-colors hover:border-accent hover:text-ink"
+              >
+                Clear search
+              </button>
+            </div>
+          ) : noFeeds ? (
+            <div className="flex h-full flex-col items-center justify-center px-8 text-center">
+              <Inbox width={34} height={34} className="text-line" />
+              <p className="mt-3 text-[15px] font-semibold text-ink">Nothing here yet</p>
+              <p className="mt-1.5 max-w-[240px] text-[13px] leading-relaxed text-ink-3">
+                Add a feed, or bring your subscriptions over from another reader.
+              </p>
+              <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
+                <button
+                  type="button"
+                  onClick={onAddFeed}
+                  className="rounded-lg bg-accent px-3.5 py-2 text-[13px] font-medium text-white transition-opacity hover:opacity-90"
+                >
+                  Add feed
+                </button>
+                <button
+                  type="button"
+                  onClick={onImportOpml}
+                  className="rounded-lg border border-line px-3.5 py-2 text-[13px] text-ink-2 transition-colors hover:border-accent hover:text-ink"
+                >
+                  Import OPML
+                </button>
+              </div>
+            </div>
+          ) : (
+            <div className="flex h-full flex-col items-center justify-center px-8 text-center">
+              <Inbox width={30} height={30} className="text-line" />
+              <p className="mt-3 text-sm font-medium text-ink-2">You're all caught up</p>
+              <p className="mt-1.5 max-w-[220px] text-[13px] leading-relaxed text-ink-3">
+                No unread articles here. Turn off the unread filter to see everything.
+              </p>
+            </div>
+          )
         ) : (
           <ul>
             {sorted.map((article) => {

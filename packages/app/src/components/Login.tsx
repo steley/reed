@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { authApi } from "../lib/api.ts";
+import { authApi, friendlyError } from "../lib/api.ts";
 import { ReedMark, Eye, EyeOff } from "./icons.tsx";
 
 interface Props {
@@ -33,7 +33,7 @@ export function Login({ onAuthed }: Props) {
       }
       onAuthed();
     } catch (err) {
-      setError(err instanceof Error ? err.message : "Something went wrong");
+      setError(friendlyError(err));
     } finally {
       setSubmitting(false);
     }

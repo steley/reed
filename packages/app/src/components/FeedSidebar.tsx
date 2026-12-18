@@ -6,9 +6,11 @@ import {
   Ellipsis,
   Folder as FolderIcon,
   FolderPlus,
+  Help,
   Plus,
   ReedMark,
   Trash,
+  X,
 } from "./icons.tsx";
 
 interface Props {
@@ -29,6 +31,7 @@ interface Props {
   onDeleteFolder(id: string): void;
   onMoveFeed(feedId: string, folderId: string | null): void;
   onDeleteFeed(id: string): void;
+  onOpenHelp(): void;
   onClose(): void; // close mobile drawer
 }
 
@@ -139,11 +142,8 @@ function FeedRow({
       <button
         type="button"
         aria-label={`Delete ${name}`}
-        onClick={() => {
-          if (window.confirm(`Delete "${name}" and all its articles?`)) {
-            onDelete();
-          }
-        }}
+        title={`Delete ${name}`}
+        onClick={onDelete}
         className="ml-1 hidden rounded p-1 text-ink-3 hover:text-accent group-hover:block"
       >
         <Trash width={13} height={13} />
@@ -172,6 +172,7 @@ export function FeedSidebar({
   onDeleteFolder,
   onMoveFeed,
   onDeleteFeed,
+  onOpenHelp,
   onClose,
 }: Props) {
   // Right-click / long-press context menu target + viewport x/y.
@@ -180,6 +181,13 @@ export function FeedSidebar({
     | { kind: "folder"; folderId: string; x: number; y: number }
     | { kind: "feed"; feedId: string; x: number; y: number };
   const [menu, setMenu] = useState<MenuState | null>(null);
+  // One-time organizing hint; dismissed state persists in localStorage.
+  const TIP_KEY = "reed-organize-tip";
+  const [tipVisible, setTipVisible] = useState(() => localStorage.getItem(TIP_KEY) !== "seen");
+  const dismissTip = () => {
+    localStorage.setItem(TIP_KEY, "seen");
+    setTipVisible(false);
+  };
   // Overflow menu (OPML import/export) anchored at its opening click
   const [opmlMenu, setOpmlMenu] = useState<{ x: number; y: number } | null>(null);
   // Folder id (or UNCATEGORIZED) currently highlighted as a drop target
@@ -298,9 +306,19 @@ export function FeedSidebar({
           <span className="text-[15px] font-semibold tracking-tight">Reed</span>
           <button
             type="button"
-            aria-label="Import / export subscriptions"
-            onClick={(e) => setOpmlMenu({ x: e.clientX, y: e.clientY })}
+            aria-label="Shortcuts and tips"
+            title="Shortcuts & tips"
+            onClick={onOpenHelp}
             className="ml-auto rounded-lg p-1.5 text-ink-3 transition-colors hover:bg-card hover:text-ink"
+          >
+            <Help width={15} height={15} />
+          </button>
+          <button
+            type="button"
+            aria-label="Import / export subscriptions"
+            title="More options"
+            onClick={(e) => setOpmlMenu({ x: e.clientX, y: e.clientY })}
+            className="rounded-lg p-1.5 text-ink-3 transition-colors hover:bg-card hover:text-ink"
           >
             <Ellipsis width={15} height={15} />
           </button>
@@ -322,6 +340,26 @@ export function FeedSidebar({
               <span className="text-xs font-medium text-accent tabular-nums">{totalUnread}</span>
             )}
           </button>
+
+          {/* One-time organizing hint */}
+          {tipVisible && (feeds.length > 0 || sortedFolders.length > 0) && (
+            <div className="mt-3 rounded-lg border border-line bg-card/60 p-3">
+              <div className="flex items-start justify-between gap-2">
+                <p className="text-[12px] font-medium text-ink-2">Quick tip</p>
+                <button
+                  type="button"
+                  onClick={dismissTip}
+                  aria-label="Dismiss tip"
+                  className="-mt-0.5 rounded p-0.5 text-ink-3 transition-colors hover:text-ink"
+                >
+                  <X width={12} height={12} />
+                </button>
+              </div>
+              <p className="mt-1 text-[12px] leading-relaxed text-ink-3">
+                Drag a feed onto a folder to organize it. Right-click for more options.
+              </p>
+            </div>
+          )}
 
           {/* Folders */}
           {sortedFolders.length > 0 && (
@@ -462,15 +500,7 @@ export function FeedSidebar({
                 onClick={() => {
                   const { folderId } = menu;
                   setMenu(null);
-                  const folder = folders.find((f) => f.id === folderId);
-                  if (
-                    folder &&
-                    window.confirm(
-                      `Delete folder "${folder.name}"? Feeds inside will not be deleted.`,
-                    )
-                  ) {
-                    onDeleteFolder(folderId);
-                  }
+                  onDeleteFolder(folderId);
                 }}
                 className="block w-full px-3 py-1.5 text-left text-[13px] text-ink-2 hover:bg-card hover:text-accent"
               >
@@ -534,11 +564,7 @@ export function FeedSidebar({
                     role="menuitem"
                     onClick={() => {
                       setMenu(null);
-                      if (
-                        window.confirm(`Delete "${feedDisplayName(feed)}" and all its articles?`)
-                      ) {
-                        onDeleteFeed(feed.id);
-                      }
+                      onDeleteFeed(feed.id);
                     }}
                     className="block w-full px-3 py-1.5 text-left text-[13px] text-ink-2 hover:bg-card hover:text-accent"
                   >

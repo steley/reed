@@ -15,6 +15,7 @@
   --color-accent: light-dark(#d9480f, #ff8a3d);
   --color-accent-soft: light-dark(#fbe4d8, #3d2417);
   --color-danger: light-dark(#c92a2a, #ff6b6b);
+  --color-success: light-dark(#2b8a3e, #51cf66);
 }
 
 html,

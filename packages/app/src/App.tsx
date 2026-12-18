@@ -3,20 +3,25 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { AddFeedDialog } from "./components/AddFeedDialog.tsx";
 import { ArticleList } from "./components/ArticleList.tsx";
 import { ArticleReader } from "./components/ArticleReader.tsx";
+import { ConfirmDialog } from "./components/ConfirmDialog.tsx";
 import { FeedSidebar } from "./components/FeedSidebar.tsx";
+import { HelpDialog } from "./components/HelpDialog.tsx";
 import { ImportOpmlDialog } from "./components/ImportOpmlDialog.tsx";
 import { Landing } from "./components/Landing.tsx";
 import { Login } from "./components/Login.tsx";
 import { NameDialog } from "./components/NameDialog.tsx";
+import { Toast } from "./components/Toast.tsx";
+import type { ToastData } from "./components/Toast.tsx";
 import {
   articlesApi,
   authApi,
   feedsApi,
   foldersApi,
+  friendlyError,
   opmlApi,
   setOnUnauthorized,
 } from "./lib/api.ts";
-import { sortArticles } from "./lib/display.ts";
+import { feedDisplayName, sortArticles } from "./lib/display.ts";
 
 const THEME_KEY = "reed-theme";
 
@@ -50,6 +55,25 @@ export function App() {
   const [isDark, setIsDark] = useState(() => localStorage.getItem(THEME_KEY) === "dark");
   // null = session check in flight; false = show the login gate
   const [authed, setAuthed] = useState<boolean | null>(null);
+  // Transient feedback: refresh results, action errors, delete + undo
+  const [toast, setToast] = useState<ToastData | null>(null);
+  const toastTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const [helpOpen, setHelpOpen] = useState(false);
+  // Pending destructive action — name captured at request time for the dialog
+  const [pendingDelete, setPendingDelete] = useState<{
+    kind: "feed" | "folder";
+    id: string;
+    name: string;
+  } | null>(null);
+  // Undo window: holds the real delete closure until the commit timer expires
+  const undoRef = useRef<{ cancel: () => void; commit: () => void } | null>(null);
+  const commitTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+
+  const showToast = useCallback((data: ToastData, duration = 3200) => {
+    clearTimeout(toastTimer.current);
+    setToast(data);
+    toastTimer.current = setTimeout(() => setToast(null), duration);
+  }, []);
   // Unauthenticated views are hash-routed: #/login shows the login form,
   // anything else shows the landing page. Back/forward works for free.
   const [route, setRoute] = useState(() => window.location.hash);
@@ -227,26 +251,55 @@ export function App() {
     setIsRefreshing(true);
     try {
       const targets = selectedFeedId ? [selectedFeedId] : feeds.map((f) => f.id);
-      await Promise.allSettled(targets.map((id) => feedsApi.refresh(id)));
+      const results = await Promise.allSettled(targets.map((id) => feedsApi.refresh(id)));
+      let added = 0;
+      let updated = 0;
+      let failed = 0;
+      for (const r of results) {
+        if (r.status === "fulfilled") {
+          added += r.value.added;
+          updated += r.value.updated;
+        } else {
+          failed++;
+          console.error("Refresh failed:", r.reason);
+        }
+      }
       await Promise.all([reloadArticles(selectedFeedId, searchQuery), reloadUnread()]);
       setFeeds(await feedsApi.list());
+      const parts: string[] = [];
+      if (added) parts.push(`${added} new`);
+      if (updated) parts.push(`${updated} updated`);
+      const summary = parts.length ? `Refreshed — ${parts.join(", ")}` : "All up to date";
+      showToast(
+        {
+          message: failed ? `${summary} · ${failed} failed` : summary,
+          tone: failed ? "error" : "success",
+        },
+        failed ? 5000 : 3000,
+      );
     } catch (err) {
       console.error("Refresh failed:", err);
+      showToast({ message: friendlyError(err, "Refresh failed. Try again."), tone: "error" });
     } finally {
       setIsRefreshing(false);
     }
-  }, [feeds, selectedFeedId, searchQuery, reloadArticles, reloadUnread]);
+  }, [feeds, selectedFeedId, searchQuery, reloadArticles, reloadUnread, showToast]);
 
   // Mark all (or all in the selected feed) as read; refreshes both the view
   // list and the sidebar unread badges
   const handleMarkAllRead = useCallback(async () => {
     try {
-      await articlesApi.readAll(selectedFeedId ?? undefined);
+      const result = await articlesApi.readAll(selectedFeedId ?? undefined);
       await Promise.all([reloadArticles(selectedFeedId, searchQuery), reloadUnread()]);
+      showToast({
+        message: result.marked ? `Marked ${result.marked} as read` : "Nothing to mark read",
+        tone: "success",
+      });
     } catch (err) {
       console.error("Mark all read failed:", err);
+      showToast({ message: friendlyError(err, "Couldn't mark articles read."), tone: "error" });
     }
-  }, [selectedFeedId, searchQuery, reloadArticles, reloadUnread]);
+  }, [selectedFeedId, searchQuery, reloadArticles, reloadUnread, showToast]);
 
   const handleAddFeed = useCallback(
     async (url: string) => {
@@ -265,24 +318,103 @@ export function App() {
     [reloadArticles, reloadUnread],
   );
 
-  const handleDeleteFeed = useCallback(
-    async (id: string) => {
-      try {
-        await feedsApi.delete(id);
-        setFeeds((prev) => prev.filter((f) => f.id !== id));
-        if (selectedFeedId === id) {
+  // Deletes are confirmed in a dialog, then executed with a short undo window:
+  // local state updates immediately; the API call is deferred until the toast
+  // timer expires so Undo can cancel it with no server round-trip.
+  const requestDeleteFeed = useCallback(
+    (id: string) => {
+      const feed = feeds.find((f) => f.id === id);
+      if (feed) setPendingDelete({ kind: "feed", id, name: feedDisplayName(feed) });
+    },
+    [feeds],
+  );
+
+  const requestDeleteFolder = useCallback(
+    (id: string) => {
+      const folder = folders.find((f) => f.id === id);
+      if (folder) setPendingDelete({ kind: "folder", id, name: folder.name });
+    },
+    [folders],
+  );
+
+  const confirmDelete = useCallback(() => {
+    const target = pendingDelete;
+    if (!target) return;
+    setPendingDelete(null);
+
+    // Snapshot everything the delete touches, for a lossless undo.
+    const prevFeeds = feeds;
+    const prevFolders = folders;
+    const prevSelectedFeed = selectedFeedId;
+    const prevSelectedArticle = selectedArticleId;
+
+    const applyLocal = () => {
+      if (target.kind === "feed") {
+        setFeeds((prev) => prev.filter((f) => f.id !== target.id));
+        if (selectedFeedId === target.id) {
           setSelectedFeedId(null);
           setSelectedArticleId(null);
         }
-        // The deleted feed's articles must leave the current view too
-        await reloadArticles(selectedFeedId, searchQuery);
-        await reloadUnread();
-      } catch (err) {
-        console.error("Delete feed failed:", err);
+      } else {
+        setFolders((prev) => prev.filter((f) => f.id !== target.id));
+        setFeeds((prev) =>
+          prev.map((f) => (f.folderId === target.id ? { ...f, folderId: null } : f)),
+        );
       }
-    },
-    [selectedFeedId, searchQuery, reloadArticles, reloadUnread],
-  );
+    };
+
+    const commit = async () => {
+      try {
+        if (target.kind === "feed") await feedsApi.delete(target.id);
+        else await foldersApi.delete(target.id);
+        await Promise.all([reloadArticles(selectedFeedId, searchQuery), reloadUnread()]);
+      } catch (err) {
+        console.error("Delete failed:", err);
+        showToast({ message: friendlyError(err, "Delete failed. Try again."), tone: "error" });
+        // Restore local state if the server rejected the delete
+        setFeeds(prevFeeds);
+        setFolders(prevFolders);
+        setSelectedFeedId(prevSelectedFeed);
+        setSelectedArticleId(prevSelectedArticle);
+      }
+    };
+
+    applyLocal();
+    const label =
+      target.kind === "feed" ? `Deleted "${target.name}"` : `Deleted folder "${target.name}"`;
+
+    // Cancel = revert local state and stop the deferred commit.
+    const cancel = () => {
+      clearTimeout(commitTimer.current);
+      undoRef.current = null;
+      setFeeds(prevFeeds);
+      setFolders(prevFolders);
+      setSelectedFeedId(prevSelectedFeed);
+      setSelectedArticleId(prevSelectedArticle);
+      void reloadArticles(selectedFeedId, searchQuery);
+      void reloadUnread();
+      showToast({ message: "Deletion undone", tone: "info" });
+    };
+
+    undoRef.current = { cancel, commit };
+    showToast({ message: label, undo: cancel }, 6000);
+    // Defer the real delete past the toast's undo window.
+    clearTimeout(commitTimer.current);
+    commitTimer.current = setTimeout(() => {
+      undoRef.current = null;
+      void commit();
+    }, 6000);
+  }, [
+    pendingDelete,
+    feeds,
+    folders,
+    selectedFeedId,
+    selectedArticleId,
+    searchQuery,
+    reloadArticles,
+    reloadUnread,
+    showToast,
+  ]);
 
   const handleMarkRead = useCallback(async (id: string, read: boolean) => {
     try {
@@ -413,17 +545,6 @@ export function App() {
     setFolders((prev) => prev.map((f) => (f.id === id ? updated : f)));
   }, []);
 
-  const handleDeleteFolder = useCallback(async (id: string) => {
-    try {
-      await foldersApi.delete(id);
-      setFolders((prev) => prev.filter((f) => f.id !== id));
-      // Feeds survive; move them back to uncategorized in local state
-      setFeeds((prev) => prev.map((f) => (f.folderId === id ? { ...f, folderId: null } : f)));
-    } catch (err) {
-      console.error("Delete folder failed:", err);
-    }
-  }, []);
-
   const handleMoveFeed = useCallback(
     async (feedId: string, folderId: string | null) => {
       const feed = feeds.find((f) => f.id === feedId);
@@ -475,9 +596,10 @@ export function App() {
             initial: folders.find((f) => f.id === id)?.name ?? "",
           })
         }
-        onDeleteFolder={handleDeleteFolder}
+        onDeleteFolder={requestDeleteFolder}
         onMoveFeed={handleMoveFeed}
-        onDeleteFeed={handleDeleteFeed}
+        onDeleteFeed={requestDeleteFeed}
+        onOpenHelp={() => setHelpOpen(true)}
         onClose={() => setSidebarOpen(false)}
       />
 
@@ -504,6 +626,9 @@ export function App() {
           onToggleUnread={() => setUnreadOnly((u) => !u)}
           onMarkAllRead={handleMarkAllRead}
           onRefresh={handleRefresh}
+          onAddFeed={() => setAddFeedOpen(true)}
+          onImportOpml={() => setImportOpmlOpen(true)}
+          onOpenHelp={() => setHelpOpen(true)}
         />
       </div>
 
@@ -541,6 +666,29 @@ export function App() {
           } else {
             await handleAddFolder(name);
           }
+        }}
+      />
+      <HelpDialog open={helpOpen} onOpenChange={setHelpOpen} />
+      <ConfirmDialog
+        open={pendingDelete !== null}
+        title={pendingDelete?.kind === "folder" ? "Delete folder?" : "Delete feed?"}
+        message={
+          pendingDelete?.kind === "folder"
+            ? `Delete "${pendingDelete.name}"? The feeds inside will be kept and moved to Feeds.`
+            : `Delete "${pendingDelete?.name ?? ""}" and all its articles? You can undo for a few seconds.`
+        }
+        confirmLabel="Delete"
+        danger
+        onConfirm={confirmDelete}
+        onOpenChange={(o) => {
+          if (!o) setPendingDelete(null);
+        }}
+      />
+      <Toast
+        toast={toast}
+        onDismiss={() => {
+          clearTimeout(toastTimer.current);
+          setToast(null);
         }}
       />
     </div>
