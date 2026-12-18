@@ -10,8 +10,8 @@ import { ImportOpmlDialog } from "./components/ImportOpmlDialog.tsx";
 import { Landing } from "./components/Landing.tsx";
 import { Login } from "./components/Login.tsx";
 import { NameDialog } from "./components/NameDialog.tsx";
-import { Toast } from "./components/Toast.tsx";
 import type { ToastData } from "./components/Toast.tsx";
+import { Toast } from "./components/Toast.tsx";
 import {
   articlesApi,
   authApi,
@@ -318,6 +318,18 @@ export function App() {
     [reloadArticles, reloadUnread],
   );
 
+  const copyFeedUrl = useCallback(
+    async (url: string) => {
+      try {
+        await navigator.clipboard.writeText(url);
+        showToast({ message: "Feed URL copied", tone: "info" });
+      } catch {
+        showToast({ message: "Couldn't copy — check clipboard permission.", tone: "error" });
+      }
+    },
+    [showToast],
+  );
+
   // Deletes are confirmed in a dialog, then executed with a short undo window:
   // local state updates immediately; the API call is deferred until the toast
   // timer expires so Undo can cancel it with no server round-trip.
@@ -598,6 +610,7 @@ export function App() {
         }
         onDeleteFolder={requestDeleteFolder}
         onMoveFeed={handleMoveFeed}
+        onCopyFeedUrl={copyFeedUrl}
         onDeleteFeed={requestDeleteFeed}
         onClose={() => setSidebarOpen(false)}
       />

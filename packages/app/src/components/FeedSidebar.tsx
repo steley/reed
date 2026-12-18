@@ -1,5 +1,5 @@
-import { useEffect, useMemo, useRef, useState } from "react";
 import type { Feed, Folder } from "@reed/types";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { avatarColor, compareNames, feedDisplayName } from "../lib/display.ts";
 import {
   ChevronRight,
@@ -29,6 +29,7 @@ interface Props {
   onRenameFolder(id: string): void;
   onDeleteFolder(id: string): void;
   onMoveFeed(feedId: string, folderId: string | null): void;
+  onCopyFeedUrl(url: string): void;
   onDeleteFeed(id: string): void;
   onClose(): void; // close mobile drawer
 }
@@ -169,6 +170,7 @@ export function FeedSidebar({
   onRenameFolder,
   onDeleteFolder,
   onMoveFeed,
+  onCopyFeedUrl,
   onDeleteFeed,
   onClose,
 }: Props) {
@@ -505,9 +507,21 @@ export function FeedSidebar({
                   className="fixed z-50 max-h-72 min-w-44 overflow-y-auto rounded-lg border border-line bg-canvas py-1 shadow-xl"
                   style={{
                     left: Math.max(8, Math.min(menu.x, window.innerWidth - 180)),
-                    top: Math.max(8, Math.min(menu.y, window.innerHeight - 260)),
+                    top: Math.max(8, Math.min(menu.y, window.innerHeight - 300)),
                   }}
                 >
+                  <button
+                    type="button"
+                    role="menuitem"
+                    onClick={() => {
+                      setMenu(null);
+                      onCopyFeedUrl(feed.url);
+                    }}
+                    className="block w-full px-3 py-1.5 text-left text-[13px] text-ink-2 hover:bg-card hover:text-ink"
+                  >
+                    Copy feed URL
+                  </button>
+                  <div className="my-1 border-t border-line" />
                   <p className="px-3 pb-1 pt-1.5 text-[11px] font-medium tracking-widest text-ink-3 uppercase">
                     Move to
                   </p>

@@ -2937,3 +2937,48 @@ redundant and asked to keep only the list-header one.
 
 ### Verification
 - `pnpm type-check`, Biome lint on changed files, `pnpm test:run`, `pnpm build`.
+
+---
+
+## Increment — Copy feed URL from feed context menu
+**Date:** 2026-12-18
+**Status:** Complete (awaiting user verification in browser)
+
+### Why
+User asked how to retrieve the feed URL of an existing subscription. No UI
+exposes `feed.url` — only the sidebar display name (title or hostname) is
+shown. OPML export was the only route. User then asked for a "Copy feed URL"
+action in the feed right-click menu.
+
+### What was built
+- `FeedSidebar.tsx`: new `onCopyFeedUrl(url)` prop; "Copy feed URL" is the
+  first item in the feed context menu, followed by a divider, then "Move to".
+- `App.tsx`: `copyFeedUrl` callback writes `feed.url` to the clipboard via
+  `navigator.clipboard.writeText` and confirms with an info toast; failures
+  surface an error toast asking the user to check clipboard permission.
+- Bumped the menu's vertical clamp from `innerHeight - 260` to `- 300` so the
+  taller menu stays on screen.
+
+### Decisions made
+- **Top of the menu, not above "Delete feed".** User's first instinct was to
+  put it directly above delete. Rejected: destructive actions are a misclick
+  hazard and a copy action should not sit next to one. Read-only/informational
+  actions go first, organizing actions (Move to) in the middle, destructive
+  actions at the bottom.
+- **Copy URL, not open it.** Feed URLs are machine endpoints, often raw XML;
+  opening them in a tab is not what the user asked for.
+
+### Options considered and discarded
+- **Rely on OPML export alone:** works, but forces a file download + text
+  editor to read one URL. Too much friction for a single lookup.
+- **Show the URL as a `title` tooltip on the sidebar row:** hidden on touch
+  devices and not copyable without developer tools.
+
+### Gotchas
+- Biome flagged pre-existing unsorted imports in both changed files; fixed
+  with `biome check --write`.
+
+### Verification
+- `pnpm type-check`: all 3 workspace projects pass.
+- Biome lint: no diagnostics in changed files.
+- `pnpm test:run`: 32 passed, 106 skipped (DB tests need `TEST_DATABASE_URL`).
