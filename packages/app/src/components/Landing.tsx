@@ -37,7 +37,7 @@ export function Landing() {
       <header className="flex items-center justify-between px-6 py-4 md:px-10">
         <div className="flex items-center gap-2.5">
           <ReedMark width={28} height={28} />
-          <span className="text-[15px] font-semibold tracking-tight">Reed</span>
+          <span className="relative top-[2px] text-[15px] font-semibold tracking-tight">Reed</span>
         </div>
         <a
           href="#/login"

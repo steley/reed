@@ -25,13 +25,12 @@ export const ReedMark = (props: P) => (
     aria-hidden
     {...props}
   >
-    <path d="M8.4 20.8 C8.1 18.2 8.0 15.8 8.3 13.4" stroke="var(--color-ink)" strokeWidth={2.2} />
-    <path d="M4 21.5 H20" stroke="var(--color-ink-3)" strokeWidth={1.8} />
-    <g stroke="var(--color-accent)" strokeWidth={2.2} transform="rotate(-12 8.5 11.6)">
-      <circle cx="8.5" cy="11.6" r="1.9" fill="var(--color-accent)" stroke="none" />
-      <path d="M8.5 8.5 A3.1 3.1 0 0 1 11.6 11.6" />
-      <path d="M8.5 5.5 A6.1 6.1 0 0 1 14.6 11.6" />
-      <path d="M8.5 2.5 A9.1 9.1 0 0 1 17.6 11.6" />
+    <path d="M7.5 18.7 C7.4 19.7 7.6 20.5 7.7 21.2" stroke="var(--color-ink)" strokeWidth={1.1} />
+    <g stroke="var(--color-accent)" strokeWidth={1.9}>
+      <circle cx="7.5" cy="17" r="1.6" fill="var(--color-accent)" stroke="none" />
+      <path d="M7.5 12.1 A4.9 4.9 0 0 1 12.4 17" />
+      <path d="M7.5 8.1 A9 9 0 0 1 16.5 17" />
+      <path d="M7.5 3.9 A13.1 13.1 0 0 1 20.6 17" />
     </g>
   </svg>
 );

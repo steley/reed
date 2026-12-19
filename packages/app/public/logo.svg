@@ -1,19 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
-  <!-- Reed logo — a reed stalk whose wind-blown plume bends into the three arcs of an RSS signal. Transparent background, fixed ink colors. -->
+  <!-- Reed logo — an RSS signal rooted by a short reed stalk. Transparent bg, fixed ink colors. -->
   <defs>
-    <linearGradient id="plume" gradientUnits="userSpaceOnUse" x1="178" y1="328" x2="410" y2="96">
+    <linearGradient id="plume" gradientUnits="userSpaceOnUse" x1="160" y1="364" x2="440" y2="84">
       <stop offset="0" stop-color="#d9480f"/>
       <stop offset="1" stop-color="#ff8a3d"/>
     </linearGradient>
   </defs>
   <g fill="none" stroke-linecap="round">
-    <path d="M182 434 C176 402 174 372 177 344" stroke="#1f1d1a" stroke-width="22"/>
-    <path d="M126 452 H386" stroke="#b3afa7" stroke-width="15"/>
-    <g stroke="url(#plume)" stroke-width="34" transform="rotate(-12 178 328)">
-      <circle cx="178" cy="328" r="27" fill="url(#plume)" stroke="none"/>
-      <path d="M178 240 A88 88 0 0 1 266 328"/>
-      <path d="M178 168 A160 160 0 0 1 338 328"/>
-      <path d="M178 96 A232 232 0 0 1 410 328"/>
+    <path d="M160 398 C158 420 161 438 165 452" stroke="#1f1d1a" stroke-width="18"/>
+    <g stroke="url(#plume)" stroke-width="40">
+      <circle cx="160" cy="364" r="34" fill="url(#plume)" stroke="none"/>
+      <path d="M160 260 A104 104 0 0 1 264 364"/>
+      <path d="M160 172 A192 192 0 0 1 352 364"/>
+      <path d="M160 84 A280 280 0 0 1 440 364"/>
     </g>
   </g>
 </svg>

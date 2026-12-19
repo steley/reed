@@ -3036,3 +3036,90 @@ rejected.
   62 infos elsewhere).
 - `pnpm type-check`: all 3 workspace projects pass.
 - `pnpm test:run`: 32 passed, 106 skipped (DB tests need `TEST_DATABASE_URL`).
+
+---
+
+## Increment — Logo refinement: readability at small sizes
+**Date:** 2026-12-19
+**Status:** Complete — lint/type-check/tests green. NOT committed yet.
+
+### Why
+User asked for an honest critique of the current mark, then "改" (change it).
+The 2026-10-11 mark packed a stem + ground line + dot + three arcs into 512,
+rotated -12°. At 16–32 px the ground line and stem collapsed into a grey speck
+under the arcs, and the tilt made the RSS signal read as a "crooked WiFi icon".
+The reed+RSS pun was good; the execution lost it at the sizes that matter.
+
+### What changed
+- Dropped the ground line entirely — pure noise at small sizes, and it made
+  two metaphors (plant growing from soil / radio signal) fight each other.
+- Shortened the stem from a long curved stalk to a stub under the dot, ~1/3
+  the old length, thinner (18 vs 22). Still reads as a reed stalk, no longer
+  a pin.
+- Thickened the arcs 34 → 40 and widened the radius gaps (88/160/232 →
+  104/192/280), dot r 27 → 34. The three arcs stay separate down to 16 px.
+- Removed the -12° rotation. A level RSS signal is recognised faster; the
+  "wind" idea is carried by the reed stub alone.
+- **Colour kept deliberately.** The ember gradient is the app's global
+  `--color-accent`; changing it in the logo alone would break brand
+  consistency. Critique flagged it as loud for a quiet reader, but accent
+  unity wins.
+
+### Files
+- `app/public/logo.svg`, `app/public/favicon.svg` — new geometry, gradients
+  and dark-mode adaptation preserved.
+- `app/src/components/icons.tsx` — `ReedMark` redrawn to the same geometry in
+  the 24 viewBox (used in sidebar 22px, login 40px, landing 28px).
+- `app/public/favicon.png` (32) + `apple-touch-icon.png` (180) — re-rendered
+  from the SVG via headless Chrome at 512, downscaled with `sips` (the
+  reliable path from the last increment). apple-touch-icon from an `rx="0"`
+  full-bleed variant so iOS doesn't fill corners black.
+- `app/index.html` — favicon URLs cache-busted `?v=3` → `?v=4`.
+
+### Verification
+- Rendered an old-vs-new comparison at 16/32/64/100 px, light and dark
+  (`/tmp/reed-logo-compare.png`): new mark is cleaner at 16px, RSS signal
+  clearly separated at 32px+.
+- `pnpm type-check`: all 3 workspace projects pass.
+- `pnpm lint`: no new diagnostics in changed files (2 pre-existing warnings,
+  62 infos elsewhere).
+- `pnpm test:run`: 32 passed, 106 skipped (DB tests need `TEST_DATABASE_URL`).
+
+### Note
+- An unrelated untracked `app/public/logo.miora` appeared in the tree during
+  this session (a WorkBuddy media wrapper, not created by this increment).
+  Left untouched — needs user confirmation before deletion.
+
+---
+
+## Increment — Wordmark optical alignment
+**Date:** 2026-12-19
+**Status:** Complete — type-check/lint green. NOT committed yet.
+
+### Why
+User spotted that "Reed" was not level with the logo in the sidebar header —
+the text bottom sat at the logo's waist/dot band. Fix is to nudge the text
+DOWN 2px.
+
+### What changed
+- `FeedSidebar.tsx` + `Landing.tsx`: wordmark `<span>` gets `relative
+  top-[2px]` (down 2px).
+- Used `relative` (not `transform: translateY`) so the offset participates in
+  layout and stays consistent across browser baseline rendering.
+- Login page's standalone `ReedMark` (no text beside it) untouched.
+
+### Gotcha — direction got backwards first
+Initially I "corrected" this by moving the text UP (`-top-[2px]`), reasoning
+that the logo's visual mass sat in the upper arcs. That was wrong: the user
+said the text should move DOWN, and they were right. Lesson: when judging
+optical alignment of text next to a custom mark, replicate the real CSS
+line-height (Tailwind preflight sets `html { line-height: 1.5 }`) in the
+preview — a test page with default line-height puts the glyph baseline in a
+different place and led me to the opposite conclusion. Trust the user's eye
+over a synthetic preview.
+
+### Verification
+- Rendered before/after at 3.2× zoom, with `line-height: 1.5` applied, for
+  both sidebar (22px mark) and landing (28px mark).
+- `pnpm type-check`: all 3 workspace projects pass.
+- `biome lint` on the two changed files: clean.
