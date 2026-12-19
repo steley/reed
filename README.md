@@ -4,9 +4,9 @@
   <img src="packages/app/public/logo.svg" width="72" alt="Reed logo" />
 </p>
 
-A personal RSS reader built on Vercel (Hono), Neon (PostgreSQL), and GitHub Actions — static assets and API in one deployment, scheduled refresh in CI.
+A self-hosted RSS reader built on Vercel (Hono), Neon (PostgreSQL), and GitHub Actions — static assets and API in one deployment, scheduled refresh in CI. Multi-user with email/password auth.
 
-![Reed — homepage](docs/screenshot.png)
+![Reed — reader interface](docs/screenshot.png)
 
 ---
 
@@ -61,8 +61,11 @@ reed/
 │   ├── worker/     # @reed/worker — REST API + Neon Postgres + refresh scripts
 │   └── app/        # @reed/app    — React SPA
 ├── vercel.json     # Build config + SPA fallback
-├── AGENTS.md       # Architecture reference for agents and contributors
-└── WORKLOG.md      # Decision log for every increment
+├── AGENTS.md       # Concise architecture reference for agents (injected each session)
+├── WORKLOG.md      # Decision log for every increment
+└── docs/
+    ├── screenshot.png      # README screenshot
+    └── AGENTS-DETAIL.md    # Quick-lookup tables: data model, API, env, commands
 ```
 
 ---
@@ -163,9 +166,10 @@ Every commit runs:
 1. Biome lint + format on staged files
 2. `tsc --noEmit` across all packages
 3. `vitest run` across all packages
+4. API bundle freshness — regenerates `api/index.js` and fails if the committed copy is stale
 
 ---
 
 ## Roadmap
 
-- **Phase 3:** ~~auth~~ (shipped 2026-10-11), CLI tool (in progress)
+- **Phase 3:** ~~auth~~ (shipped 2026-10-11), CLI tool (planned, not started)

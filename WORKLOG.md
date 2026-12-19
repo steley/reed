@@ -3123,3 +3123,87 @@ over a synthetic preview.
   both sidebar (22px mark) and landing (28px mark).
 - `pnpm type-check`: all 3 workspace projects pass.
 - `biome lint` on the two changed files: clean.
+
+---
+
+## Increment — Docs: AGENTS.md split, README refresh, screenshot update
+**Date:** 2026-12-19
+**Status:** Complete — docs-only, no behavioral change. NOT committed yet.
+
+### Why
+AGENTS.md had grown to 41,073 chars — far past WorkBuddy's 8,000 UTF-16
+injection cap, so agents only ever saw the first ~20% (rules + stack) and the
+rest (frontend conventions, API table, commands, env) was silently truncated.
+User asked to compress it, check README for staleness, and delete an unused
+`logo.miora` file. User also replaced `docs/screenshot.png` themselves.
+
+### What changed
+- **`docs/AGENTS-DETAIL.md`** (new): the full 41 KB reference, preserved
+  verbatim from the pre-compression AGENTS.md with a short header explaining
+  its role. Nothing was lost — rationale, full API table, UI detail all live
+  here.
+- **`AGENTS.md`**: rewritten to 7,936 UTF-16 units (≤8,000 cap, 64 margin).
+  Keeps every hard rule and trap (DB/parse/migrations/auth/IDOR/search/SSRF/
+  refresh/retention/ownership/errors + frontend traps), points to the detail
+  file for rationale and to source code for UI specifics. Dropped column-level
+  data model, verbatim API table, and grew-from history.
+- **`README.md`**: "personal" → "self-hosted" + multi-user note (it has been
+  multi-user since 2026-10-11); screenshot alt `homepage` → `reader`
+  interface (image is now the logged-in three-pane view); roadmap CLI
+  "in progress" → "planned, not started" (the `cli/` package was never
+  scaffolded); project structure now lists `docs/` and both agent guides;
+  pre-commit hook list gained the API-bundle freshness step that was already
+  documented in the Deployment section.
+- **`packages/app/public/logo.miora`**: deleted. It was a 213-byte WorkBuddy
+  media-tool sidecar (`wb-media:logo.svg`, `miora-canvas`), untracked, zero
+  code references — not part of the app.
+- **`docs/screenshot.png`**: replaced by the user (not touched here).
+
+### Verification
+- AGENTS.md measured with `len(s.encode('utf-16-le'))//2` = 7,936 ≤ 8,000.
+- README scanned for stale tech (Turso/CF/libsql/Kumo) and private domains —
+  clean; all commands cross-checked against root + worker `package.json`.
+- `logo.miora` inspected via `xxd`/`strings` before deletion; `git grep`
+  confirmed no references.
+
+### Note
+- Compression needed a two-tier layout because 8,000 chars cannot hold both
+  the hard rules and the full rationale. If AGENTS.md is edited later, re-run
+  the UTF-16 length check before committing.
+
+---
+
+## Increment — Slim AGENTS-DETAIL.md (dedupe against WORKLOG)
+**Date:** 2026-12-19
+**Status:** Complete — docs-only. NOT committed yet.
+
+### Why
+User noticed `AGENTS-DETAIL.md` largely duplicated `WORKLOG.md`. A spot-check
+confirmed it: 9 representative concepts (maxTotalExpansions, referrerpolicy,
+gin_trgm_ops, legacy, apple-touch-icon, statement-breakpoint, commitTimer,
+expandOverride, assertPublicHost) all appear in WORKLOG, most more often —
+because WORKLOG records each decision across its problem/attempt/fix arc while
+DETAIL copied only the final sentence. The original "preserve everything"
+approach was expedient, not optimal.
+
+### What changed
+- **`docs/AGENTS-DETAIL.md`**: 41,479 → 8,588 chars (−79%). Kept only the
+  structured snapshots that are scattered across source files and never laid
+  out in one place in WORKLOG: Stack table, full Data Model (column/type/notes
+  for all 4 tables + indexes), full REST API verb/path table, env vars table,
+  command list, package layout. Dropped Agent Rules, What This Is, Monorepo
+  tree, all Key Design Decisions prose, feed-refresh/auth/SSRF rationale,
+  CI, Frontend Conventions, general conventions, pre-commit, deployment,
+  roadmap — all of it lives in AGENTS.md (rules), WORKLOG (why), README
+  (deploy/hooks), or source (UI).
+- **`AGENTS.md`**: fixed 2 now-stale pointers — "Full rationale: DETAIL" →
+  rationale is in WORKLOG and DETAIL is "quick-lookup tables"; rasterization
+  recipe pointer → WORKLOG (confirmed present at lines 1562–1586). API-table
+  pointer kept, still accurate. Re-measured: 7,947 UTF-16 units (≤8,000,
+  margin 53).
+- **`README.md`**: project-structure comment for DETAIL updated from "full
+  architecture reference (rationale, UI details)" → "quick-lookup tables".
+
+### Verification
+- DETAIL char count 8,588; AGENTS.md 7,947/8,000 via UTF-16 unit count.
+- All three AGENTS.md references to DETAIL/WORKLOG re-checked for accuracy.
