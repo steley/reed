@@ -50,4 +50,25 @@ describe("sanitizeArticleHtml", () => {
     expect(html).toContain('target="_blank"');
     expect(html).not.toContain("_self");
   });
+
+  it("suppresses the Referer on images so hotlink-protected hosts serve them", () => {
+    const html = sanitizeArticleHtml(
+      '<p><img src="https://img.example.com/a.webp" loading="lazy"></p>',
+    );
+    expect(html).toContain('referrerpolicy="no-referrer"');
+    expect(html).toContain('src="https://img.example.com/a.webp"');
+  });
+
+  it("overrides a source-declared referrer policy on images", () => {
+    const html = sanitizeArticleHtml(
+      '<img src="https://x.com/i.png" referrerpolicy="strict-origin">',
+    );
+    expect(html).toContain('referrerpolicy="no-referrer"');
+    expect(html).not.toContain("strict-origin");
+  });
+
+  it("does not touch links with a referrer policy", () => {
+    const html = sanitizeArticleHtml('<a href="https://a.com">A</a>');
+    expect(html).not.toContain("referrerpolicy");
+  });
 });

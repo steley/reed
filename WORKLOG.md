@@ -2982,3 +2982,57 @@ action in the feed right-click menu.
 - `pnpm type-check`: all 3 workspace projects pass.
 - Biome lint: no diagnostics in changed files.
 - `pnpm test:run`: 32 passed, 106 skipped (DB tests need `TEST_DATABASE_URL`).
+
+---
+
+## Increment — Suppress image Referer to fix hotlink-protected article images
+**Date:** 2026-12-19
+**Status:** Complete (awaiting user verification in browser)
+
+### Why
+User reported that some feeds show no article images, e.g. a post whose
+images are hosted on a separate image host rather than the article's own
+domain. Reproduced with curl: the image returns 200 with no Referer or with
+the publisher's own Referer, but 403 when the Referer is the reader's origin.
+The reader had no Referrer-Policy, so the browser sent its own origin on every
+cross-origin image request and tripped the host's hotlink protection. Article
+HTML and image URLs were extracted correctly — only the image fetch was
+rejected.
+
+### What was built
+- `sanitize.ts`: renamed `installLinkHook` → `installElementHooks`; the
+  `afterSanitizeAttributes` hook now also sets `referrerpolicy="no-referrer"`
+  on every `<img>` (links keep their new-tab/noopener fix). Applied in the
+  sanitize layer so it covers feed HTML, markdown, and full-text extraction
+  alike, and takes effect for already-stored articles on next render with no
+  re-fetch or migration.
+- `sanitize.test.ts`: 3 new tests — images get the policy, a source-declared
+  policy is overridden, links are untouched.
+
+### Decisions made
+- **Sanitize layer, not extraction or `<meta>`.** A page-level
+  `<meta name="referrer" content="no-referrer">` would strip the Referer from
+  *all* outbound requests including the "open original" link; doing it at
+  extraction time would only fix newly-fetched articles. The `<img>`-scoped
+  hook fixes the existing library immediately and leaves other requests
+  untouched.
+- **Override any source-declared policy.** Feed HTML is untrusted; a publisher
+  could ship `referrerpolicy="strict-origin"` and re-break the image. The hook
+  always forces `no-referrer`.
+
+### Options considered and discarded
+- **Server-side image proxy:** would defeat hotlink protection but adds a
+  bandwidth/billing surface and fresh failure modes; overkill for a reader.
+- **Set `Referrer-Policy` header in Vercel config:** whole-document scope,
+  same over-broad problem as the `<meta>` approach.
+
+### Gotchas
+- DOMPurify's hook runs *after* attribute sanitization, so a policy set in
+  `afterSanitizeAttributes` survives to the output HTML — verified by test.
+
+### Verification
+- `pnpm --filter @reed/app test:run`: 13 passed (sanitize + render).
+- `pnpm lint`: no new diagnostics in changed files (2 pre-existing warnings,
+  62 infos elsewhere).
+- `pnpm type-check`: all 3 workspace projects pass.
+- `pnpm test:run`: 32 passed, 106 skipped (DB tests need `TEST_DATABASE_URL`).
