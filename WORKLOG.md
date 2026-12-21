@@ -3285,3 +3285,14 @@ units, over the 8,000-unit injection ceiling (WorkBuddy hard-cuts with
 keeping the two new facts (baseUrl parameter + srcset resolution) — verified
 with a UTF-16 unit count. Lesson: recount AGENTS.md length after every edit;
 it was already near the ceiling from a prior compression pass.
+
+### Follow-up — Keep AGENTS.md lean, defer detail to WORKLOG
+Reverted the "Article HTML" bullet to the architecture-only invariant
+(`renderArticleHtml` single entry → DOMPurify → sole sink, jsdom, Tailwind
+`prose` ban). Removed the `no-referrer` and `srcset`-vs-baseUrl implementation
+details added in the two image increments above — both already have full
+rationale in their WORKLOG entries, and AGENTS.md itself says to read WORKLOG
+for rationale. The prior edit had inflated AGENTS.md to 7,981/8,000 units by
+deleting existing conventions (`never add a second`, `Tailwind`) to make room —
+net loss. Now 7,883 units with 117 headroom. Convention: AGENTS.md holds only
+durable project invariants; bug-fix mechanics belong in WORKLOG.
