@@ -3277,3 +3277,11 @@ page, one reed-based from the reader) confirmed the stored value is relative.
 - `pnpm type-check`: 3 projects pass.
 - `pnpm test:run`: 32 passed, 106 skipped (DB tests need `TEST_DATABASE_URL`).
 - `pnpm build`: success.
+
+### Follow-up — AGENTS.md injection limit
+The first AGENTS.md edit expanded the "Article HTML" bullet to 8,254 UTF-16
+units, over the 8,000-unit injection ceiling (WorkBuddy hard-cuts with
+`[...too long, omitted...]`). Compressed the bullet to 7,981 units while
+keeping the two new facts (baseUrl parameter + srcset resolution) — verified
+with a UTF-16 unit count. Lesson: recount AGENTS.md length after every edit;
+it was already near the ceiling from a prior compression pass.
