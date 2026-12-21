@@ -65,7 +65,9 @@ export function ArticleReader({
 
   const html = useMemo(() => {
     if (!article) return "";
-    return renderArticleHtml(article.content ?? article.summary ?? "");
+    // article.url is the original page URL — the base for resolving relative
+    // srcset URLs stored in old articles (see lib/sanitize.ts).
+    return renderArticleHtml(article.content ?? article.summary ?? "", article.url);
   }, [article]);
 
   const scrollRef = useRef<HTMLElement>(null);

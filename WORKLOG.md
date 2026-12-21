@@ -3207,3 +3207,73 @@ approach was expedient, not optimal.
 ### Verification
 - DETAIL char count 8,588; AGENTS.md 7,947/8,000 via UTF-16 unit count.
 - All three AGENTS.md references to DETAIL/WORKLOG re-checked for accuracy.
+
+---
+
+## Increment — Absolutize relative srcset URLs at render time
+**Date:** 2026-12-21
+**Status:** Complete (awaiting user verification in browser)
+
+### Why
+Third image-report in the same saga, but a different root cause. Two articles
+on one feed (nginx guide, xip-nz DNS) showed the first image broken while the
+second rendered. Reproduced with curl: the image host serves all Referers
+(200 for every variant) — not hotlink protection, unlike the earlier two
+reports. The page uses a responsive `<picture>`: the WebP candidate lives in
+`<source srcset="/img/posts/...hero.webp?v=61">` (relative), the PNG fallback
+in `<img src="/img/posts/...png?v=61">`. Readability preserves the `<picture>`
+structure, but the backend `absolutizeUrls()` only rewrites `img[src]` and
+`a[href]` — it never touches `srcset`. Browsers pick the WebP `<source>` first,
+resolve its relative path against the reader's origin, and request
+`reed.wesync.cn/img/posts/...` → 404. The working `<img src>` fallback is
+never reached. The user's two copied URLs (one vpslu-based from the original
+page, one reed-based from the reader) confirmed the stored value is relative.
+
+### What was built
+- `sanitize.ts`: `sanitizeArticleHtml(html, baseUrl?)`; a new
+  `absolutizeSrcset()` helper resolves each candidate URL in `srcset` against
+  the base while preserving width/density descriptors. DOMPurify's
+  `afterSanitizeAttributes` hook now rewrites `srcset` on `<source>`/`<img>`
+  when a base URL is active. Base URL is stashed in a module-level variable
+  for the synchronous `sanitize()` call and cleared in a `finally` — hooks
+  are global and take no per-call argument; JS single-threading makes this
+  safe.
+- `render.ts`: `renderArticleHtml(raw, baseUrl?)` passes the base through.
+- `ArticleReader.tsx`: passes `article.url` (the original page URL) as base.
+- Tests: 5 new sanitize tests (relative source/img srcset, descriptors,
+  absolute URLs untouched, no-base no-op, no leak between calls) and 1 render
+  test for base pass-through.
+
+### Decisions made
+- **Render layer, not the backend.** The user chose front-end fallback. A
+  backend fix in `absolutizeUrls()` would only correct newly-fetched articles;
+  the two reported articles are already stored with relative srcset and the
+  app never re-crawls on upsert. Rewriting at render time fixes stored and
+  future articles immediately with no DB connection or re-fetch. Same layer
+  as the 2026-12-19 no-referrer fix, so no new mechanism.
+- **Absolute URLs and descriptors preserved.** `srcset` is a comma-separated
+  list of "URL [descriptor]"; only the leading URL of each candidate is
+  resolved. Absolute candidates stay as-is; malformed ones are left alone.
+
+### Options considered and discarded
+- **Backend `absolutizeUrls()` fix:** correct at the source, but needs a
+  re-fetch/backfill (requires `DATABASE_URL`, which is deploy-only) to repair
+  existing articles. Could be added later as a second layer; user opted for
+  front-end only.
+- **Server-side image proxy:** unrelated to this bug; overkill.
+
+### Gotchas
+- DOMPurify keeps `<picture>/<source>/srcset` and runs the attribute hook
+  after sanitization, so the rewritten srcset survives to output — verified
+  by test and by an end-to-end run on the real article HTML.
+- A `<picture>`'s WebP `<source>` hides the working `<img src>` fallback;
+  fixing only `img[src]` (as the backend already does) is not enough.
+
+### Verification
+- `pnpm --filter @reed/app test:run`: 19 passed.
+- End-to-end: real xip-nz HTML through `renderArticleHtml` → hero.webp srcset
+  became `https://vpslu.com/img/posts/...hero.webp?v=61`.
+- `pnpm lint`: no new diagnostics (2 pre-existing warnings, 62 infos).
+- `pnpm type-check`: 3 projects pass.
+- `pnpm test:run`: 32 passed, 106 skipped (DB tests need `TEST_DATABASE_URL`).
+- `pnpm build`: success.

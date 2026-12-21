@@ -24,4 +24,12 @@ describe("renderArticleHtml", () => {
     expect(renderArticleHtml("<p>ok</p><script>alert(1)</script>")).not.toContain("<script");
     expect(renderArticleHtml("text\n\n<script>alert(1)</script>")).not.toContain("<script");
   });
+
+  it("passes the base URL through for relative srcset resolution", () => {
+    const html = renderArticleHtml(
+      '<picture><source srcset="/img/a.webp?v=61" type="image/webp"><img src="https://x.com/a.png"></picture>',
+      "https://x.com/posts/a.html",
+    );
+    expect(html).toContain('srcset="https://x.com/img/a.webp?v=61"');
+  });
 });

@@ -71,4 +71,44 @@ describe("sanitizeArticleHtml", () => {
     const html = sanitizeArticleHtml('<a href="https://a.com">A</a>');
     expect(html).not.toContain("referrerpolicy");
   });
+
+  it("resolves relative srcset against the article URL", () => {
+    const html = sanitizeArticleHtml(
+      '<picture><source srcset="/img/posts/a.hero.webp?v=61" type="image/webp"><img src="https://x.com/img/posts/a.png?v=61"></picture>',
+      "https://x.com/posts/a.html",
+    );
+    expect(html).toContain('srcset="https://x.com/img/posts/a.hero.webp?v=61"');
+    expect(html).not.toContain('srcset="/img/posts');
+  });
+
+  it("resolves relative srcset on img[srcset] too", () => {
+    const html = sanitizeArticleHtml(
+      '<img srcset="images/a.png 1x, images/b.png 2x">',
+      "https://x.com/posts/a.html",
+    );
+    expect(html).toContain(
+      'srcset="https://x.com/posts/images/a.png 1x, https://x.com/posts/images/b.png 2x"',
+    );
+  });
+
+  it("keeps absolute srcset URLs and descriptors intact", () => {
+    const html = sanitizeArticleHtml(
+      '<source srcset="https://cdn.example.com/a.webp 640w, /img/b.webp 320w">',
+      "https://x.com/posts/a.html",
+    );
+    expect(html).toContain(
+      'srcset="https://cdn.example.com/a.webp 640w, https://x.com/img/b.webp 320w"',
+    );
+  });
+
+  it("leaves relative srcset untouched when no base URL is given", () => {
+    const html = sanitizeArticleHtml('<source srcset="/img/a.webp">');
+    expect(html).toContain('srcset="/img/a.webp"');
+  });
+
+  it("does not leak the base URL into the next sanitize call", () => {
+    sanitizeArticleHtml('<img src="/a.png">', "https://x.com/posts/a.html");
+    const html = sanitizeArticleHtml('<source srcset="/img/b.webp">');
+    expect(html).toContain('srcset="/img/b.webp"');
+  });
 });
