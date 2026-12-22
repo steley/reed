@@ -22,6 +22,7 @@ import {
   setOnUnauthorized,
 } from "./lib/api.ts";
 import { feedDisplayName, sortArticles } from "./lib/display.ts";
+import { isArticleHistoryState, leaveArticleEntry, pushArticleEntry } from "./lib/history.ts";
 
 const THEME_KEY = "reed-theme";
 
@@ -81,6 +82,17 @@ export function App() {
     const onHash = () => setRoute(window.location.hash);
     window.addEventListener("hashchange", onHash);
     return () => window.removeEventListener("hashchange", onHash);
+  }, []);
+
+  // On mobile, opening an article pushes a history entry; the OS swipe-back /
+  // hardware back then fires popstate here and returns to the list instead of
+  // leaving the app. Desktop never pushes, so its back button behaves normally.
+  useEffect(() => {
+    const onPopState = (e: PopStateEvent) => {
+      if (!isArticleHistoryState(e.state)) setSelectedArticleId(null);
+    };
+    window.addEventListener("popstate", onPopState);
+    return () => window.removeEventListener("popstate", onPopState);
   }, []);
 
   // Any 401 from any API call drops the app back to the login screen
@@ -148,7 +160,10 @@ export function App() {
     const controller = new AbortController();
     const feedChanged = prevFeedId.current !== selectedFeedId;
     prevFeedId.current = selectedFeedId;
+    // Feed/search changes close the reader; step back past its history entry
+    // too so a swipe-back on the list doesn't land on a no-op.
     setSelectedArticleId(null);
+    leaveArticleEntry(window.history);
     // Cache hit: paint the last known list now (no spinner); the fetch below
     // still runs and replaces the view when the fresh response lands. No hit
     // on a feed switch → clear the list so the spinner shows instead.
@@ -455,6 +470,11 @@ export function App() {
 
   const handleSelectArticle = useCallback(
     async (id: string) => {
+      // Only the transition from list -> reader pushes; j/k switching between
+      // articles reuses the same entry so one back gesture leaves the reader.
+      if (selectedArticleId === null) {
+        pushArticleEntry(window.matchMedia("(max-width: 767px)").matches, window.history);
+      }
       setSelectedArticleId(id);
       setSidebarOpen(false);
       const article = articles.find((a) => a.id === id);
@@ -462,8 +482,13 @@ export function App() {
         await handleMarkRead(id, true);
       }
     },
-    [articles, handleMarkRead],
+    [selectedArticleId, articles, handleMarkRead],
   );
+
+  const handleBackFromReader = useCallback(() => {
+    setSelectedArticleId(null);
+    leaveArticleEntry(window.history);
+  }, []);
 
   const handleSelectFeed = useCallback((id: string | null) => {
     setSelectedFeedId(id);
@@ -649,7 +674,7 @@ export function App() {
         <ArticleReader
           article={selectedArticle}
           feed={selectedArticleFeed}
-          onBack={() => setSelectedArticleId(null)}
+          onBack={handleBackFromReader}
           onMarkRead={handleMarkRead}
           isDark={isDark}
           onToggleDark={() => setIsDark((d) => !d)}

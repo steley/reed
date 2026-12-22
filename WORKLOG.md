@@ -3296,3 +3296,44 @@ for rationale. The prior edit had inflated AGENTS.md to 7,981/8,000 units by
 deleting existing conventions (`never add a second`, `Tailwind`) to make room —
 net loss. Now 7,883 units with 117 headroom. Convention: AGENTS.md holds only
 durable project invariants; bug-fix mechanics belong in WORKLOG.
+
+---
+
+## Increment — Mobile swipe-back returns to the article list
+**Date:** 2026-12-22
+**Status:** Complete
+
+### What was built
+- `packages/app/src/lib/history.ts` (4 unit tests in `history.test.ts`): mobile-only
+  `pushArticleEntry()` / `leaveArticleEntry()` / `isArticleHistoryState()`.
+- `App.tsx`: opening an article on mobile (`max-width: 767px`) pushes one history
+  entry (`{ reedArticle: true }` + `#/article`); `popstate` to any non-article
+  state closes the reader. The reader's back button and feed/search-driven
+  reader close both step back through the entry so the stack stays in sync.
+
+### Decisions made
+- **History API, not custom swipe handling.** The OS edge swipe is a browser
+  gesture a webpage cannot override; pushing a history entry is the only way to
+  make it navigate inside the app. User chose "back to article list" over
+  restoring the last article or a full view stack.
+- **Hash on the pushed entry.** Same-URL `pushState` is less reliable with iOS
+  Safari's edge swipe-back; `#/article` gives Safari a distinct navigable URL
+  without triggering `hashchange` (pushState never fires it) or any reload.
+- **One entry per reader session.** `j`/`k` article switches reuse the entry;
+  feed switches and the back button both pop it immediately, so only one swipe
+  is needed to return to the list and the next one leaves the app.
+
+### Gotchas
+- Closing the reader synchronously (`setSelectedArticleId(null)`) *and* calling
+  `history.back()` avoids a frame where the mobile list stays hidden behind a
+  stale `selectedArticle`. The following `popstate` repeats the same setState
+  harmlessly.
+- A stale article entry (e.g. forward navigation) is repurposed via
+  `replaceState` before the next push so two adjacent article states can't
+  swallow a back gesture.
+
+### Verification
+- `pnpm lint`, `pnpm type-check`, `pnpm test:run`: app 23 passed (4 new),
+  worker 32 passed / 106 skipped (no `TEST_DATABASE_URL`).
+- Real iOS/Android edge-swipe gesture not exercised in this environment; needs
+  a device check after deploy.
